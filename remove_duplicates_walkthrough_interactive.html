@@ -1,0 +1,641 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Remove Duplicates Code</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Martian+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  color-scheme: light;
+  --paper: #eef1ec;
+  --sheet: #fbfcfa;
+  --ink: #1d2433;
+  --muted: #5d6573;
+  --faint: #8d95a1;
+  --rule: #cdd3cb;
+  --read: #2747c4;
+  --read-bg: #e3e8fb;
+  --read-ink: #1a2f86;
+  --write: #b0205f;
+  --write-bg: #f8e2ec;
+  --write-ink: #7a1240;
+  --tmp: #7340c2;
+  --tmp-bg: #ece3fa;
+  --tmp-ink: #4a2385;
+  --keep: #1c7449;
+  --keep-bg: #dcf0e3;
+  --keep-ink: #0f4a2d;
+  --skip: #b42318;
+  --skip-bg: #fbe4e1;
+  --marker: #ffe45c;
+  --marker-ink: #5c4a00;
+  --cell: #ffffff;
+  --cell-edge: #1d2433;
+  --sans: "Instrument Sans", system-ui, sans-serif;
+  --mono: "Martian Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --paper: #151a22;
+    --sheet: #1b212b;
+    --ink: #e6e9ee;
+    --muted: #a2aab6;
+    --faint: #727b88;
+    --rule: #333c4a;
+    --read: #8ea3ff;
+    --read-bg: #242e5a;
+    --read-ink: #d4dcff;
+    --write: #f47cb0;
+    --write-bg: #4a1f33;
+    --write-ink: #ffd3e6;
+    --tmp: #c4a2ff;
+    --tmp-bg: #34264f;
+    --tmp-ink: #e9ddff;
+    --keep: #5fd394;
+    --keep-bg: #173a29;
+    --keep-ink: #c6f2d8;
+    --skip: #ff8a7d;
+    --skip-bg: #4a1f1b;
+    --marker: #6b5c12;
+    --marker-ink: #fff3b0;
+    --cell: #222a35;
+    --cell-edge: #c6ccd6;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--sans); font-size: 16px; line-height: 1.5; }
+main { max-width: 1180px; margin: 0 auto; padding: 28px 16px 40px; }
+
+/* header */
+.top { display: flex; flex-wrap: wrap; gap: 16px 32px; align-items: end; justify-content: space-between; margin-bottom: 22px; }
+h1 { margin: 0; font-size: clamp(26px, 4vw, 38px); font-weight: 700; line-height: 1.1; letter-spacing: -0.02em; }
+h1 span { display: block; margin-top: 6px; font-size: 15px; font-weight: 400; letter-spacing: 0; color: var(--muted); max-width: 62ch; }
+.inputs { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+label { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+input, select { height: 40px; padding: 0 12px; font: 500 14px var(--mono); color: var(--ink); background: var(--sheet); border: 1.5px solid var(--rule); border-radius: 6px; }
+#arr { width: 260px; }
+button { height: 40px; padding: 0 16px; font: 600 14px var(--sans); color: var(--ink); background: var(--sheet); border: 1.5px solid var(--ink); border-radius: 6px; cursor: pointer; }
+button:hover { background: var(--marker); color: var(--marker-ink); }
+button:active { transform: translateY(1px); }
+button:disabled { opacity: .35; cursor: default; }
+button:disabled:hover { background: var(--sheet); color: var(--ink); }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--read); outline-offset: 2px; }
+#play { min-width: 92px; background: var(--ink); color: var(--paper); }
+#play:hover { background: var(--read); color: #fff; border-color: var(--read); }
+#err { min-height: 20px; margin: -14px 0 6px; font-size: 14px; color: var(--skip); text-align: right; }
+#err.note { color: var(--tmp); }
+
+/* layout */
+.work { display: grid; grid-template-columns: minmax(0, 540px) minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 920px) { .work { grid-template-columns: minmax(0, 1fr); } #err { text-align: left; } }
+.panel { background: var(--sheet); border: 1.5px solid var(--rule); border-radius: 10px; }
+
+/* code */
+#code { margin: 0; padding: 14px 0; overflow-x: auto; font-family: var(--mono); font-size: 12px; line-height: 2; }
+.code-inner { display: inline-block; min-width: 100%; }
+.ln { display: flex; padding-right: 16px; white-space: pre; transition: background .2s; }
+.ln .no { flex: none; width: 40px; padding-right: 14px; color: var(--faint); text-align: right; user-select: none; }
+.ln.on { background: linear-gradient(transparent 12%, var(--marker) 12%, var(--marker) 88%, transparent 88%); }
+.ln.on .no { color: var(--marker-ink); font-weight: 700; }
+.k { color: var(--muted); font-weight: 500; }
+.f { color: var(--ink); font-weight: 700; }
+.n { color: var(--keep); }
+.rv { color: var(--read); font-weight: 700; }
+.wv { color: var(--write); font-weight: 700; }
+.gv { color: var(--keep); font-weight: 700; }
+
+.vars { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1.5px solid var(--rule); }
+.box { padding: 10px 14px; border-right: 1.5px solid var(--rule); }
+.box:last-child { border-right: 0; }
+.box small { display: block; font-family: var(--mono); font-size: 11px; color: var(--muted); }
+.box strong { font-family: var(--mono); font-size: 22px; font-weight: 700; }
+.box.flash { animation: flash .6s ease-out; }
+@keyframes flash { 0% { background: var(--marker); } 100% { background: transparent; } }
+#iBox strong { color: var(--read); }
+#kBox strong { color: var(--write); }
+#lastBox strong { color: var(--keep); }
+
+#stage { position: relative; height: 340px; overflow: hidden; background: var(--sheet); }
+#arcs { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; color: var(--read); }
+.cell, .slot, .pointer, .bracket, .fly, .tag { position: absolute; }
+.cell { display: flex; align-items: center; justify-content: center; background: var(--cell); border: 2px solid var(--cell-edge); border-radius: 4px; box-shadow: 3px 3px 0 var(--cell-edge); font-family: var(--mono); font-weight: 700; transition: background .25s, border-color .25s, color .25s, box-shadow .2s; }
+.cell.kept { background: var(--keep-bg); border-color: var(--keep); box-shadow: 3px 3px 0 var(--keep); color: var(--keep-ink); }
+.cell.written { background: var(--write-bg); border-color: var(--write); box-shadow: 3px 3px 0 var(--write); color: var(--write-ink); }
+.cell.old { background: transparent; border-style: dashed; border-color: var(--faint); box-shadow: none; color: var(--faint); }
+.cell.reading { outline: 3px solid var(--read); outline-offset: 4px; }
+.cell.comparing { outline: 3px dashed var(--keep); outline-offset: 4px; }
+.cell.pop { animation: pop .35s ease-out; }
+@keyframes pop { 45% { transform: scale(1.14); } }
+.slot { text-align: center; font-size: 11px; font-family: var(--mono); color: var(--muted); }
+.pointer { z-index: 5; display: flex; flex-direction: column; align-items: center; width: 110px; margin-left: -55px; font-family: var(--mono); font-size: 12px; font-weight: 700; white-space: nowrap; transition: left .45s cubic-bezier(.3, .8, .3, 1), opacity .2s; }
+.pointer span { padding: 2px 8px; border-radius: 4px; color: #fff; }
+.pointer svg { display: block; width: 24px; height: 34px; }
+#iPtr { color: var(--read); }
+#iPtr span { background: var(--read); }
+#kPtr { color: var(--write); }
+#kPtr span { background: var(--write); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .pointer span, :root:not([data-theme="light"]) .tag { color: #10141b; } }
+.tag { z-index: 5; width: 40px; margin-left: -20px; padding: 1px 0; border-radius: 4px; background: var(--keep); color: #fff; font: 700 11px var(--mono); text-align: center; transition: left .45s cubic-bezier(.3, .8, .3, 1), opacity .2s; }
+.bracket { height: 30px; border: 2px solid currentColor; border-bottom: 0; border-radius: 4px 4px 0 0; text-align: center; font-family: var(--mono); font-size: 12px; font-weight: 700; line-height: 24px; white-space: nowrap; overflow: hidden; }
+#keepBracket { color: var(--keep); }
+#restBracket { color: var(--faint); }
+.fly { z-index: 4; display: flex; align-items: center; justify-content: center; background: var(--read-bg); border: 2px solid var(--read); border-radius: 4px; box-shadow: 3px 3px 0 var(--read); color: var(--read-ink); font-family: var(--mono); font-weight: 700; }
+
+/* narration */
+.side { display: grid; gap: 12px; }
+.panel.stage-wrap { overflow: hidden; }
+#check { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; min-height: 46px; padding: 10px 16px; border-top: 1.5px solid var(--rule); font-family: var(--mono); font-size: 13px; }
+#check .res { padding: 1px 8px; border-radius: 4px; font-weight: 700; }
+#check .res.t { background: var(--keep-bg); color: var(--keep-ink); }
+#check .res.f { background: var(--skip-bg); color: var(--skip); }
+#check .res.a { background: var(--write-bg); color: var(--write-ink); }
+#check .res.m { background: var(--tmp-bg); color: var(--tmp-ink); }
+#check .none { color: var(--faint); font-family: var(--sans); font-size: 14px; }
+#msg { min-height: 84px; padding: 16px 18px; font-size: 17px; line-height: 1.55; max-width: 70ch; }
+#msg b { font-weight: 600; }
+#msg code { font-family: var(--mono); font-size: 13px; background: var(--paper); padding: 2px 6px; border-radius: 4px; }
+
+.controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.speed { display: flex; gap: 8px; align-items: center; margin-left: 8px; }
+#count { margin-left: auto; font-family: var(--mono); font-size: 12px; color: var(--muted); }
+#bar { height: 4px; margin-top: 4px; overflow: hidden; background: var(--rule); border-radius: 2px; }
+#barFill { width: 0; height: 100%; background: var(--ink); transition: width .3s; }
+.hint { margin: 0; font-size: 14px; color: var(--muted); }
+kbd { padding: 1px 6px; font: 500 11px var(--mono); background: var(--sheet); border: 1.5px solid var(--rule); border-bottom-width: 3px; border-radius: 4px; }
+
+@media (max-width: 520px) {
+  #code { font-size: 11px; }
+  .ln .no { width: 30px; padding-right: 10px; }
+  .box { padding: 8px 10px; }
+  .box strong { font-size: 18px; }
+  #msg { font-size: 16px; }
+  .speed { margin-left: 0; }
+  #count { margin-left: 0; width: 100%; }
+  #arr { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+<main>
+  <header class="top">
+    <h1>Remove duplicates, keep one of each
+      <span><b style="color:var(--read)">i</b> reads every slot. <b style="color:var(--write)">k</b> is the next free slot, so <b style="color:var(--keep)">nums[k-1]</b> is the last value kept. When <b style="color:var(--read)">nums[i]</b> differs from it, it's a new value: copy it to slot <b style="color:var(--write)">k</b>.</span>
+    </h1>
+    <div class="inputs">
+      <label for="arr">nums</label>
+      <input id="arr" value="0, 0, 1, 1, 1, 2, 2, 3, 3, 4" autocomplete="off" spellcheck="false">
+      <button id="load">Load</button>
+    </div>
+  </header>
+  <div id="err" role="alert"></div>
+
+  <div class="work">
+    <section class="panel" aria-label="C code and variables">
+      <pre id="code" aria-label="C code"><div class="code-inner" id="codeInner"></div></pre>
+      <div class="vars">
+        <div class="box" id="iBox"><small>i</small><strong id="vI">-</strong></div>
+        <div class="box" id="kBox"><small>k</small><strong id="vK">-</strong></div>
+        <div class="box" id="lastBox"><small>nums[k-1]</small><strong id="vLast">-</strong></div>
+        <div class="box"><small>numsSize</small><strong id="vSize">-</strong></div>
+      </div>
+    </section>
+
+    <div class="side">
+      <section class="panel stage-wrap" aria-label="Array">
+        <div id="stage">
+          <svg id="arcs" aria-hidden="true">
+            <defs>
+              <marker id="head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M1 1 9 5 1 9z" fill="currentColor"></path>
+              </marker>
+            </defs>
+            <path id="arc" fill="none" stroke="currentColor" stroke-width="2.5" stroke-dasharray="7 6" marker-end="url(#head)"></path>
+          </svg>
+          <div id="cells"></div>
+          <div class="pointer" id="iPtr">
+            <span id="iLabel">i</span>
+            <svg viewBox="0 0 24 34" aria-hidden="true"><path d="M12 2v27M4 21l8 9 8-9" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+          </div>
+          <div class="tag" id="lastTag">k-1</div>
+          <div class="pointer" id="kPtr">
+            <svg viewBox="0 0 24 34" aria-hidden="true"><path d="M12 32V5M4 13l8-9 8 9" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+            <span id="kLabel">k</span>
+          </div>
+          <div class="bracket" id="keepBracket"></div>
+          <div class="bracket" id="restBracket">ignored</div>
+        </div>
+        <div id="check" aria-live="off"></div>
+      </section>
+
+      <div class="panel" id="msg" aria-live="polite"></div>
+
+      <div class="controls">
+        <button id="back">Back</button>
+        <button id="play">Play</button>
+        <button id="next">Next</button>
+        <button id="restart">Restart</button>
+        <span class="speed">
+          <label for="speed">speed</label>
+          <select id="speed">
+            <option value="0.5">Slow</option>
+            <option value="1" selected>Normal</option>
+            <option value="1.8">Fast</option>
+          </select>
+        </span>
+        <span id="count"></span>
+      </div>
+      <div id="bar"><div id="barFill"></div></div>
+      <p class="hint"><kbd>&larr;</kbd> back &nbsp; <kbd>&rarr;</kbd> next &nbsp; <kbd>Space</kbd> play or pause</p>
+    </div>
+  </div>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const CELL_TOP = 160;
+const GAP = 12;
+
+const CODE = [
+  '<span class="k">int</span> <span class="f">removeDuplicates</span>(<span class="k">int</span>* nums, <span class="k">int</span> numsSize) {',
+  '  <span class="k">int</span> <span class="wv">k</span> = <span class="n">1</span>;',
+  '  <span class="k">for</span> (<span class="k">int</span> <span class="rv">i</span> = <span class="n">1</span>; <span class="rv">i</span> &lt; numsSize; <span class="rv">i</span>++) {',
+  '    <span class="k">if</span> (nums[<span class="rv">i</span>] != nums[<span class="gv">k-1</span>]) {',
+  '      nums[<span class="wv">k</span>] = nums[<span class="rv">i</span>];',
+  '      <span class="wv">k</span>++;',
+  '    }',
+  '  }',
+  '  <span class="k">return</span> <span class="wv">k</span>;',
+  '}'
+];
+
+let steps = [];
+let index = 0;
+let playing = false;
+let timer = null;
+let frame = null;
+let token = 0;
+let size = 72;
+let count = 0;
+
+const plural = (n, one, many) => n === 1 ? one : many;
+const range = (lo, hi) => lo === hi ? `${lo}` : `${lo}–${hi}`;
+
+function buildSteps(input) {
+  const a = input.slice();
+  const n = a.length;
+  const out = [];
+  let i = null;
+  let k = null;
+  const add = (line, type, msg, extra) => out.push(Object.assign({ line, type, msg, a: a.slice(), i, k }, extra));
+
+  add(1, "enter", `<b>Line 1:</b> the function receives the sorted array <code>nums</code> and its size <b>${n}</b>. It keeps one copy of each value at the front and returns how many there are.`);
+
+  k = 1;
+  add(2, "init", `<b>Line 2:</b> create <b>k = 1</b>. <b>nums[0]</b> is always kept: nothing comes before it, so it can't be a duplicate. <b>k</b> is the <b>next free slot</b>, so the last kept value is <code>nums[k-1]</code>.`);
+
+  i = 1;
+  add(3, "init", `<b>Line 3:</b> the loop starts with <b>i = 1</b>. It's the <b>slot we're looking at</b>. It starts at 1 too, because slot 0 is already kept.`);
+
+  while (true) {
+    const inside = i < n;
+    add(3, "cond", inside
+      ? `<b>Line 3:</b> is <code>i</code> still inside the array? <b>Yes</b>, so run the loop body.`
+      : `<b>Line 3:</b> <code>i</code> has passed the last slot, so <b>the loop ends</b>. Every value has been read once.`,
+      { check: `i &lt; numsSize`, sub: `${i} &lt; ${n}`, res: inside });
+    if (!inside) break;
+
+    const v = a[i];
+    const last = a[k - 1];
+    const isNew = v !== last;
+    add(4, isNew ? "ifyes" : "ifno", isNew
+      ? `<b>Line 4:</b> compare <b>nums[${i}] = ${v}</b> with the last kept value <b>nums[${k - 1}] = ${last}</b>. They differ, so ${v} is a <b>new value</b>: enter the <code>if</code> and keep it in slot ${k}.`
+      : `<b>Line 4:</b> compare <b>nums[${i}] = ${v}</b> with the last kept value <b>nums[${k - 1}] = ${last}</b>. They're equal, so it's a <b>duplicate</b>: skip it. The <code>if</code> body doesn't run, and <code>k</code> stays at ${k}.`,
+      { check: `nums[i] != nums[k-1]`, sub: `nums[${i}] != nums[${k - 1}]`, sub2: `${v} != ${last}`, res: isNew, cmp: k - 1 });
+
+    if (isNew) {
+      const to = k;
+      const same = i === to;
+      const was = a[to];
+      a[to] = v;
+      add(5, "copy", same
+        ? `<b>Line 5:</b> <code>nums[${to}] = nums[${i}]</code>. Both are the <b>same slot</b>: nothing has been skipped yet, so ${v} is already where it belongs.`
+        : `<b>Line 5:</b> <code>nums[${to}] = nums[${i}]</code>. <b>Copy ${v}</b> into slot ${to}, over the leftover ${was} that was there. Slot ${i} still holds ${v}, but now it's a leftover.`,
+        { same, touched: to, move: same ? null : { si: i, di: to, v }, assign: [`nums[${to}] = nums[${i}]`, v, "a"] });
+      k++;
+      add(6, "inc", `<b>Line 6:</b> <code>k++</code>. Slot ${to} is finished, so <b>k moves to ${k}</b>. The kept values are now [${a.slice(0, k).join(", ")}].`);
+    }
+
+    i++;
+    add(3, "next", `<b>Line 3:</b> <code>i++</code>. <b>i moves to ${i}</b>${isNew ? "" : ", while k stays put"}.`);
+  }
+
+  i = null;
+  const rest = n - k;
+  add(9, "return", `<b>Line 9:</b> return <b>k = ${k}</b>. The first ${k} ${plural(k, "slot holds", "slots hold")} [${a.slice(0, k).join(", ")}], one copy of each value.` +
+    (rest ? ` ${plural(rest, "Slot", "Slots")} ${range(k, n - 1)} ${plural(rest, "is a leftover", "are leftovers")} the judge ignores.` : " Nothing was a duplicate."),
+    { assign: ["return k", k, "m"] });
+  return out;
+}
+
+function buildCode() {
+  $("codeInner").innerHTML = CODE.map((text, t) =>
+    `<div class="ln" id="ln${t + 1}"><span class="no">${t + 1}</span><span>${text || " "}</span></div>`).join("");
+}
+
+function layout() {
+  const width = $("stage").clientWidth;
+  size = Math.min(76, Math.floor((width - GAP * count) / (count + 1)));
+  const fontSize = Math.max(13, Math.min(22, Math.round(size * 0.3)));
+  const cells = $("cells");
+  cells.innerHTML = "";
+  for (let t = 0; t < count; t++) {
+    const cell = document.createElement("div");
+    cell.className = "cell";
+    cell.id = "c" + t;
+    Object.assign(cell.style, { left: x(t) + "px", top: CELL_TOP + "px", width: size + "px", height: size + "px", fontSize: fontSize + "px" });
+    cells.appendChild(cell);
+    const slot = document.createElement("div");
+    slot.className = "slot";
+    slot.textContent = size < 58 ? "[" + t + "]" : "nums[" + t + "]";
+    Object.assign(slot.style, { left: x(t) + "px", top: CELL_TOP + size + 7 + "px", width: size + "px" });
+    cells.appendChild(slot);
+  }
+  $("stage").dataset.font = fontSize;
+  $("iPtr").style.top = CELL_TOP - 64 + "px";
+  $("lastTag").style.top = CELL_TOP - 26 + "px";
+  $("kPtr").style.top = CELL_TOP + size + 28 + "px";
+}
+
+function x(t) {
+  const total = count * size + (count - 1) * GAP;
+  return ($("stage").clientWidth - total) / 2 + t * (size + GAP);
+}
+function center(t) { return x(t) + size / 2; }
+function cellTop(t) { return { x: center(t), y: CELL_TOP - 4 }; }
+
+function setText(id, boxId, value) {
+  const node = $(id);
+  const text = String(value);
+  if (node.textContent !== text && boxId) {
+    const box = $(boxId);
+    box.classList.remove("flash");
+    void box.offsetWidth;
+    box.classList.add("flash");
+  }
+  node.textContent = text;
+}
+
+function showInfo(step) {
+  document.querySelectorAll(".ln.on").forEach((node) => node.classList.remove("on"));
+  $("ln" + step.line).classList.add("on");
+  $("msg").innerHTML = step.msg;
+  setText("vI", "iBox", step.i === null ? "-" : step.i);
+  setText("vK", "kBox", step.k === null ? "-" : step.k);
+  setText("vLast", "lastBox", step.k === null ? "-" : step.a[step.k - 1]);
+  $("vSize").textContent = count;
+  if (step.check) {
+    $("check").innerHTML = `<span>${step.check}</span><span>&rarr;</span><span>${step.sub}</span>` +
+      (step.sub2 ? `<span>&rarr;</span><span>${step.sub2}</span>` : "") +
+      `<span>&rarr;</span><span class="res ${step.res ? "t" : "f"}">${step.res ? "true" : "false"}</span>`;
+  } else if (step.assign) {
+    const [lhs, value, kind] = step.assign;
+    $("check").innerHTML = `<span>${lhs}</span><span>&rarr;</span><span class="res ${kind}">${value}</span>${step.same ? '<span class="none">same slot</span>' : ""}`;
+  } else {
+    $("check").innerHTML = `<span class="none">No check on this line</span>`;
+  }
+  $("count").textContent = `Step ${index + 1} of ${steps.length}`;
+  $("barFill").style.width = (index / (steps.length - 1)) * 100 + "%";
+  $("back").disabled = index === 0;
+  $("next").disabled = index === steps.length - 1;
+}
+
+function render(step) {
+  const done = step.type === "return";
+  for (let t = 0; t < count; t++) {
+    const cell = $("c" + t);
+    const classes = ["cell"];
+    if (done) classes.push(t < step.k ? "kept" : "old");
+    else if (step.touched === t && !step.same) classes.push("written");
+    else if (step.k !== null && t < step.k) classes.push("kept");
+    else if (step.i !== null && (t < step.i || (step.type === "ifno" && t === step.i))) classes.push("old");
+    if (step.i === t) classes.push("reading");
+    if (step.cmp === t) classes.push("comparing");
+    cell.className = classes.join(" ");
+    cell.textContent = step.a[t];
+  }
+
+  const iPtr = $("iPtr");
+  iPtr.style.opacity = step.i === null ? 0 : 1;
+  if (step.i !== null) {
+    iPtr.style.left = center(step.i) + "px";
+    $("iLabel").textContent = "i = " + step.i;
+  } else if (step.type === "enter") {
+    iPtr.style.left = center(Math.min(1, count - 1)) + "px";
+  }
+  const kPtr = $("kPtr");
+  kPtr.style.opacity = step.k === null || done ? 0 : 1;
+  kPtr.style.left = center(step.k === null ? Math.min(1, count - 1) : step.k) + "px";
+  if (step.k !== null) $("kLabel").textContent = "k = " + step.k;
+  const tag = $("lastTag");
+  tag.style.opacity = step.cmp === undefined ? 0 : 1;
+  if (step.cmp !== undefined) tag.style.left = center(step.cmp) + "px";
+
+  clearArc();
+  placeBrackets(step, done);
+  showInfo(step);
+}
+
+function placeBrackets(step, done) {
+  const keep = $("keepBracket");
+  const rest = $("restBracket");
+  keep.style.display = done ? "block" : "none";
+  rest.style.display = done && step.k < count ? "block" : "none";
+  if (!done) return;
+  const topY = CELL_TOP - 44 + "px";
+  keep.textContent = step.k === 1 ? "kept" : `kept: k = ${step.k}`;
+  Object.assign(keep.style, { top: topY, left: x(0) + "px", width: step.k * size + (step.k - 1) * GAP + "px" });
+  const left = count - step.k;
+  rest.textContent = left * (size + GAP) > 90 ? "ignored" : "";
+  Object.assign(rest.style, { top: topY, left: x(step.k) + "px", width: left * size + (left - 1) * GAP + "px" });
+}
+
+function clearArc() {
+  $("arc").setAttribute("d", "");
+  document.querySelectorAll(".fly").forEach((node) => node.remove());
+}
+
+function cancelWork() {
+  token++;
+  clearTimeout(timer);
+  cancelAnimationFrame(frame);
+  clearArc();
+}
+
+function goNext() {
+  if (index >= steps.length - 1) return;
+  cancelWork();
+  index++;
+  const step = steps[index];
+  if (step.move && !reduceMotion) {
+    animateMove(step);
+  } else {
+    render(step);
+    if (step.touched !== undefined) popCell(step.touched);
+    scheduleNext();
+  }
+}
+
+function goBack() {
+  if (index === 0) return;
+  cancelWork();
+  setPlaying(false);
+  index--;
+  render(steps[index]);
+}
+
+function animateMove(step) {
+  const myToken = token;
+  const prev = steps[index - 1];
+  render(Object.assign({}, step, { a: prev.a, touched: undefined }));
+
+  const m = step.move;
+  const a = cellTop(m.si);
+  const b = cellTop(m.di);
+  const ctrl = Math.max(2, Math.min(a.y, b.y) - 130);
+  $("arc").setAttribute("d", `M ${a.x} ${a.y} C ${a.x} ${ctrl}, ${b.x} ${ctrl}, ${b.x} ${b.y}`);
+
+  const fly = document.createElement("div");
+  fly.className = "fly";
+  fly.textContent = m.v;
+  const chip = Math.round(size * 0.62);
+  fly.style.width = fly.style.height = chip + "px";
+  fly.style.fontSize = $("stage").dataset.font + "px";
+  $("stage").appendChild(fly);
+
+  const duration = 1100 / speed();
+  const started = performance.now();
+
+  function tick(now) {
+    if (myToken !== token) return;
+    const raw = Math.min(1, (now - started) / duration);
+    const p = raw < 0.5 ? 2 * raw * raw : 1 - Math.pow(-2 * raw + 2, 2) / 2;
+    const q = 1 - p;
+    const px = (q * q * q + 3 * q * q * p) * a.x + (3 * q * p * p + p * p * p) * b.x;
+    const py = q * q * q * a.y + 3 * q * q * p * ctrl + 3 * q * p * p * ctrl + p * p * p * b.y;
+    fly.style.left = px - chip / 2 + "px";
+    fly.style.top = py - chip / 2 + "px";
+    if (raw < 1) {
+      frame = requestAnimationFrame(tick);
+    } else {
+      render(step);
+      if (step.touched !== undefined) popCell(step.touched);
+      scheduleNext();
+    }
+  }
+  frame = requestAnimationFrame(tick);
+}
+
+function popCell(t) {
+  const cell = $("c" + t);
+  cell.classList.remove("pop");
+  void cell.offsetWidth;
+  cell.classList.add("pop");
+}
+
+function speed() { return Number($("speed").value); }
+
+function scheduleNext() {
+  clearTimeout(timer);
+  if (index >= steps.length - 1) {
+    setPlaying(false);
+    return;
+  }
+  if (playing) timer = setTimeout(goNext, 2400 / speed());
+}
+
+function setPlaying(value) {
+  playing = value;
+  $("play").textContent = value ? "Pause" : index >= steps.length - 1 ? "Replay" : "Play";
+}
+
+function restart(autoplay = false) {
+  cancelWork();
+  index = 0;
+  layout();
+  render(steps[0]);
+  setPlaying(autoplay);
+  scheduleNext();
+}
+
+function togglePlay() {
+  if (index >= steps.length - 1) {
+    restart(true);
+  } else if (playing) {
+    clearTimeout(timer);
+    setPlaying(false);
+  } else {
+    setPlaying(true);
+    if (!document.querySelector(".fly")) goNext();
+  }
+}
+
+function stepForward() {
+  setPlaying(false);
+  goNext();
+  setPlaying(false);
+}
+
+function loadInput() {
+  const parts = $("arr").value.split(",").map((part) => part.trim());
+  if (parts.length > 10 || parts.some((part) => !/^-?\d{1,4}$/.test(part))) {
+    $("err").className = "";
+    $("err").textContent = "Enter 1 to 10 whole numbers, separated by commas.";
+    return;
+  }
+  const numbers = parts.map(Number);
+  const sorted = numbers.every((v, t) => t === 0 || numbers[t - 1] <= v);
+  $("err").className = sorted ? "" : "note";
+  $("err").textContent = sorted ? "" : "Not sorted. LeetCode 26 promises sorted input; this code only spots duplicates that sit next to each other.";
+  count = numbers.length;
+  steps = buildSteps(numbers);
+  restart();
+}
+
+$("load").addEventListener("click", loadInput);
+$("arr").addEventListener("input", () => { $("err").textContent = ""; });
+$("arr").addEventListener("keydown", (event) => { if (event.key === "Enter") loadInput(); });
+$("next").addEventListener("click", stepForward);
+$("back").addEventListener("click", goBack);
+$("play").addEventListener("click", togglePlay);
+$("restart").addEventListener("click", () => restart());
+document.addEventListener("keydown", (event) => {
+  if (["INPUT", "SELECT", "BUTTON"].includes(event.target.tagName)) return;
+  if (event.key === "ArrowRight") stepForward();
+  if (event.key === "ArrowLeft") goBack();
+  if (event.key === " ") { event.preventDefault(); togglePlay(); }
+});
+let resizeTimer = null;
+window.addEventListener("resize", () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => {
+    cancelWork();
+    layout();
+    render(steps[index]);
+    if (playing) scheduleNext();
+  }, 120);
+});
+
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (steps.length) { layout(); render(steps[index]); } });
+buildCode();
+loadInput();
+</script>
+</body>
+</html>
